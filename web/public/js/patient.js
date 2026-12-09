@@ -574,7 +574,12 @@ export async function renderPatientPortal(main, state, hooks) {
       <div class="grid-2">
         <div class="card">
           <h3>Export & Local-Network Sharing</h3>
-          <button class="btn btn-primary" id="btn-export-pdf" style="margin-bottom:1rem;">${t(state.lang, "export_pdf")}</button>
+          <div class="row" style="margin-bottom:1rem;">
+            <button class="btn btn-primary" id="btn-export-pdf">${t(state.lang, "export_pdf")}</button>
+            <button class="btn" id="btn-export-backup">Export JSON Backup</button>
+          </div>
+          <label>Restore From Backup JSON</label>
+          <input type="file" id="input-restore-backup" accept=".json" />
           <hr style="border:none;border-top:1px solid var(--border);margin:0.75rem 0;" />
           <h4>Share Selected Records with Clinician</h4>
           <form id="form-create-share">
@@ -631,6 +636,23 @@ export async function renderPatientPortal(main, state, hooks) {
       a.download = `jeevacare-summary-${active.id.slice(0, 8)}.pdf`;
       a.click();
       URL.revokeObjectURL(url);
+    });
+    document.getElementById("btn-export-backup")?.addEventListener("click", async () => {
+      const data = await apiFetch("/backup/export");
+      const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `jeevacare-backup-${Date.now()}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+    document.getElementById("input-restore-backup")?.addEventListener("change", async (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const text = await file.text();
+      await apiFetch("/backup/restore", { method: "POST", body: text });
+      await hooks.reload();
     });
     document.getElementById("form-create-share")?.addEventListener("submit", async (e) => {
       e.preventDefault();

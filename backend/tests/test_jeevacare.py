@@ -268,6 +268,12 @@ class JeevaCareBackendTests(unittest.TestCase):
         self.assertEqual(logs.status_code, 200)
         self.assertGreater(len(logs.json()), 0)
 
+        # Backup export & checksum-verified restore
+        bak = self.client.get("/api/v1/backup/export", headers=self._auth_header(token))
+        self.assertEqual(bak.status_code, 200)
+        rest = self.client.post("/api/v1/backup/restore", headers=self._auth_header(token), json=bak.json())
+        self.assertEqual(rest.status_code, 200)
+
 
 if __name__ == "__main__":
     unittest.main()

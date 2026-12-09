@@ -1,3 +1,4 @@
+import hashlib
 import json
 import uuid
 from datetime import timedelta
@@ -223,10 +224,91 @@ async def revoke_share(request: Request) -> JSONResponse:
     return JSONResponse({"status": "revoked", "revoked_at": now})
 
 
+async def export_backup(request: Request) -> JSONResponse:
+    with db_session() as conn:
+        user = get_current_user(request, conn)
+        profiles = conn.execute(
+            "SELECT * FROM patient_profiles WHERE account_user_id = ? ORDER BY created_at ASC",
+            (user["id"],),
+        ).fetchall()
+        prof_list = []
+        for p in profiles:
+            recs = conn.execute(
+                "SELECT id, record_type, title, event_date, provider_name, summary_text, verification_status, source_origin FROM health_records WHERE profile_id = ?",
+                (p["id"],),
+            ).fetchall()
+            prof_list.append(
+                {
+                    "id": p["id"],
+                    "full_name": p["full_name"],
+                    "date_of_birth": p["date_of_birth"],
+                    "relationship_type": p["relationship_type"],
+                    "blood_group": p["blood_group"],
+                    "allergies": json.loads(p["allergies_json"] or "[]"),
+                    "conditions": json.loads(p["conditions_json"] or "[]"),
+                    "records": [dict(r) for r in recs],
+                }
+            )
+        payload = {"schema_version": 2, "exported_at": utcnow().isoformat(), "account_user_id": user["id"], "profiles": prof_list}
+        canonical = json.dumps(payload, sort_keys=True)
+        checksum = hashlib.sha256(canonical.encode("utf-8")).hexdigest()
+        log_audit(conn, actor_user_id=user["id"], actor_role=user["role"], action="backup_exported", resource_type="backup")
+        return JSONResponse({"sha256": checksum, "payload": payload})
+
+
+async def restore_backup(request: Request) -> JSONResponse:
+    try:
+        body = await request.json()
+        expected = body["sha256"]
+        payload = body["payload"]
+    except Exception:
+        raise HTTPException(status_code=400, detail="Invalid backup JSON structure")
+
+    actual = hashlib.sha256(json.dumps(payload, sort_keys=True).encode("utf-8")).hexdigest()
+    if expected != actual:
+        raise HTTPException(status_code=400, detail="Backup integrity checksum mismatch")
+
+    now = utcnow().isoformat()
+    imported = 0
+    with db_session() as conn:
+        user = get_current_user(request, conn)
+        existing_profs = {
+            r["full_name"].lower(): r["id"]
+            for r in conn.execute("SELECT id, full_name FROM patient_profiles WHERE account_user_id = ?", (user["id"],)).fetchall()
+        }
+        for po in payload.get("profiles", []):
+            pname = po["full_name"]
+            pid = existing_profs.get(pname.lower())
+            if not pid:
+                pid = str(uuid.uuid4())
+                conn.execute(
+                    """
+                    INSERT INTO patient_profiles (id, account_user_id, full_name, date_of_birth, relationship_type, blood_group, allergies_json, conditions_json, surgeries_json, hospitalisations_json, is_demo_data, created_at, updated_at)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, '[]', '[]', 0, ?, ?)
+                    """,
+                    (pid, user["id"], pname, po.get("date_of_birth"), po.get("relationship_type", "self"), po.get("blood_group"), json.dumps(po.get("allergies", [])), json.dumps(po.get("conditions", [])), now, now),
+                )
+            existing_recs = {r["id"] for r in conn.execute("SELECT id FROM health_records WHERE profile_id = ?", (pid,)).fetchall()}
+            for ro in po.get("records", []):
+                if ro["id"] not in existing_recs:
+                    conn.execute(
+                        """
+                        INSERT INTO health_records (id, profile_id, record_type, title, event_date, provider_name, summary_text, structured_data_json, verification_status, source_origin, created_at, updated_at)
+                        VALUES (?, ?, ?, ?, ?, ?, ?, '{}', ?, ?, ?, ?)
+                        """,
+                        (ro["id"], pid, ro["record_type"], ro["title"], ro["event_date"], ro.get("provider_name"), ro.get("summary_text", ""), ro.get("verification_status", "patient_entered"), ro.get("source_origin", "patient"), now, now),
+                    )
+                    imported += 1
+        log_audit(conn, actor_user_id=user["id"], actor_role=user["role"], action="backup_restored", resource_type="backup", details={"imported": imported})
+    return JSONResponse({"status": "restored", "imported_records": imported})
+
+
 share_routes = [
     Route("/api/v1/profiles/{profile_id}/export/pdf", export_profile_pdf, methods=["GET"]),
     Route("/api/v1/clinicians", list_clinicians, methods=["GET"]),
     Route("/api/v1/profiles/{profile_id}/shares", list_shares, methods=["GET"]),
     Route("/api/v1/profiles/{profile_id}/shares", create_share, methods=["POST"]),
     Route("/api/v1/shares/{share_id}/revoke", revoke_share, methods=["POST"]),
+    Route("/api/v1/backup/export", export_backup, methods=["GET"]),
+    Route("/api/v1/backup/restore", restore_backup, methods=["POST"]),
 ]
