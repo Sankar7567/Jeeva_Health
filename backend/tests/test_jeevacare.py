@@ -2,6 +2,7 @@ import os
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 from starlette.testclient import TestClient
 
 # Isolate test database and upload storage before importing app
@@ -179,14 +180,15 @@ class JeevaCareBackendTests(unittest.TestCase):
         )
 
         # AI disabled fallback still returns grounded citations
-        qa = self.client.post(
-            f"/api/v1/profiles/{profile['id']}/ai/ask",
-            headers=self._auth_header(token),
-            json={"question": "What does my lipid profile say?", "mode": "record_qa", "language": "en"},
-        )
-        self.assertEqual(qa.status_code, 200)
-        self.assertFalse(qa.json()["ai_available"])
-        self.assertEqual(len(qa.json()["citations"]), 1)
+        with patch("app.services.ai_companion.generate_completion", return_value=(None, None)):
+            qa = self.client.post(
+                f"/api/v1/profiles/{profile['id']}/ai/ask",
+                headers=self._auth_header(token),
+                json={"question": "What does my lipid profile say?", "mode": "record_qa", "language": "en"},
+            )
+            self.assertEqual(qa.status_code, 200)
+            self.assertFalse(qa.json()["ai_available"])
+            self.assertEqual(len(qa.json()["citations"]), 1)
 
         # Emergency guardrail triggers immediately
         emerg = self.client.post(
