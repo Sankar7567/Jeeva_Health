@@ -9,6 +9,7 @@ import androidx.work.WorkManager
 import androidx.work.Worker
 import androidx.work.WorkerParameters
 import androidx.work.workDataOf
+import com.jeevacare.app.R
 import java.util.concurrent.TimeUnit
 
 class ReminderNotificationWorker(
@@ -38,7 +39,7 @@ class ReminderNotificationWorker(
             nm.createNotificationChannel(channel)
 
             val notif = NotificationCompat.Builder(context, CHANNEL_ID)
-                .setSmallIcon(android.R.drawable.ic_dialog_info)
+                .setSmallIcon(R.drawable.ic_stat_jeevacare)
                 .setContentTitle(title)
                 .setContentText(body)
                 .setPriority(NotificationCompat.PRIORITY_HIGH)

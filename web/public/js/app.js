@@ -76,7 +76,7 @@ function renderTopbar() {
   return `
     <header class="topbar">
       <div class="brand">
-        <span>+</span>
+        <img src="/favicon.svg" alt="JeevaCare" width="28" height="28" style="border-radius:7px;" />
         <span>${t(state.lang, "app_title")}</span>
         <span class="badge ${aiAvail ? "badge-ok" : "badge-warn"}">${escapeHtml(aiLabel)}</span>
       </div>

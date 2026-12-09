@@ -4,29 +4,36 @@ import android.content.Context
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
+import com.jeevacare.app.ai.ModelProvisioningWorker
 import com.jeevacare.app.data.LocalHealthDb
 import com.jeevacare.app.data.UserAccount
 import com.jeevacare.app.ui.AdminPortalScreen
 import com.jeevacare.app.ui.ClinicianPortalScreen
 import com.jeevacare.app.ui.PatientPortalScreen
+import com.jeevacare.app.ui.theme.JeevaCareTheme
+import kotlinx.coroutines.delay
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContent {
             var darkTheme by remember { mutableStateOf(false) }
-            MaterialTheme(
-                colorScheme = if (darkTheme) darkColorScheme() else lightColorScheme()
-            ) {
+            JeevaCareTheme(darkTheme = darkTheme) {
                 Surface(modifier = Modifier.fillMaxSize()) {
                     StandaloneJeevaCareRoot(
                         darkTheme = darkTheme,
@@ -39,13 +46,62 @@ class MainActivity : ComponentActivity() {
 }
 
 @Composable
+fun JeevaCareBrandMark(modifier: Modifier = Modifier.size(48.dp)) {
+    Canvas(modifier = modifier) {
+        val w = size.width
+        val h = size.height
+        drawArc(
+            color = Color(0xFF145B52),
+            startAngle = 130f,
+            sweepAngle = 265f,
+            useCenter = false,
+            topLeft = Offset(w * 0.10f, h * 0.10f),
+            size = Size(w * 0.80f, h * 0.80f),
+            style = Stroke(width = w * 0.10f, cap = StrokeCap.Round)
+        )
+        drawArc(
+            color = Color(0xFF79C5B2),
+            startAngle = 310f,
+            sweepAngle = 250f,
+            useCenter = false,
+            topLeft = Offset(w * 0.22f, h * 0.22f),
+            size = Size(w * 0.56f, h * 0.56f),
+            style = Stroke(width = w * 0.08f, cap = StrokeCap.Round)
+        )
+        drawCircle(color = Color(0xFFC98369), radius = w * 0.12f, center = Offset(w * 0.5f, h * 0.5f))
+    }
+}
+
+@Composable
 fun StandaloneJeevaCareRoot(darkTheme: Boolean, onToggleTheme: () -> Unit) {
     val context = LocalContext.current
     val db = remember { LocalHealthDb(context) }
     val prefs = remember { context.getSharedPreferences("jeevacare_standalone", Context.MODE_PRIVATE) }
 
+    var showSplash by remember { mutableStateOf(true) }
     var sessionToken by remember { mutableStateOf(prefs.getString("session_token", null)) }
     var currentUser by remember { mutableStateOf<UserAccount?>(db.getUserByToken(sessionToken)) }
+
+    LaunchedEffect(Unit) {
+        // Trigger automatic background AI provisioning check without blocking app startup
+        ModelProvisioningWorker.enqueue(context, allowMobileData = false)
+        delay(650)
+        showSplash = false
+    }
+
+    if (showSplash) {
+        Column(
+            modifier = Modifier.fillMaxSize(),
+            verticalArrangement = Arrangement.Center,
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            JeevaCareBrandMark(modifier = Modifier.size(92.dp))
+            Spacer(Modifier.height(16.dp))
+            Text("JeevaCare", style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+            Text("Personal Health OS • Local-First", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        return
+    }
 
     if (currentUser == null) {
         StandaloneAuthScreen(
@@ -78,7 +134,7 @@ fun StandaloneAuthScreen(
     db: LocalHealthDb,
     onAuthenticated: (UserAccount, String) -> Unit
 ) {
-    var mode by remember { mutableStateOf("login") } // login | register | reset
+    var mode by remember { mutableStateOf("login") }
     var fullName by remember { mutableStateOf("") }
     var email by remember { mutableStateOf("patient@jeevacare.local") }
     var password by remember { mutableStateOf("DemoPatient@123") }
@@ -89,9 +145,15 @@ fun StandaloneAuthScreen(
         modifier = Modifier.fillMaxSize().padding(20.dp),
         verticalArrangement = Arrangement.Center
     ) {
-        Text("JeevaCare Mobile", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
-        Text("100% Standalone On-Device Health Companion (Android 8.1+)", style = MaterialTheme.typography.bodySmall)
-        Text("Accounts & records belong to this device unless exported via Backup.", style = MaterialTheme.typography.labelSmall)
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            JeevaCareBrandMark(modifier = Modifier.size(44.dp))
+            Column {
+                Text("JeevaCare", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+                Text("Standalone Personal Health OS (Android 8.1+)", style = MaterialTheme.typography.bodySmall)
+            }
+        }
+        Spacer(Modifier.height(6.dp))
+        Text("All accounts & records stay private on this device unless exported.", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Spacer(Modifier.height(14.dp))
 
         if (mode == "register") {

@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Outer longitudinal continuity arc -->
+    <path
+        android:strokeColor="#DDEFE8"
+        android:strokeWidth="6.5"
+        android:strokeLineCap="round"
+        android:fillColor="#00000000"
+        android:pathData="M34,68 C26,56 30,37 44,31 C58,25 74,32 78,46 C81,57 75,69 65,75" />
+    <!-- Inner protective care arc -->
+    <path
+        android:strokeColor="#79C5B2"
+        android:strokeWidth="5.5"
+        android:strokeLineCap="round"
+        android:fillColor="#00000000"
+        android:pathData="M72,42 C78,54 73,70 60,76 C47,82 32,75 29,61" />
+    <!-- Warm patient core node -->
+    <path
+        android:fillColor="#C98369"
+        android:pathData="M54,46 A8,8 0 1,0 54,62 A8,8 0 1,0 54,46Z" />
+    <!-- Subtle intelligence satellite dot -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M74,34 A3.5,3.5 0 1,0 74,41 A3.5,3.5 0 1,0 74,34Z" />
+</vector>

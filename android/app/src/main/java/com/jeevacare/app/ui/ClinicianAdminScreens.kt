@@ -13,6 +13,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.jeevacare.app.ai.LocalModelManager
+import com.jeevacare.app.ai.ModelProvisioningWorker
+import com.jeevacare.app.ai.ModelRegistry
 import com.jeevacare.app.data.LocalHealthDb
 import com.jeevacare.app.data.UserAccount
 import com.jeevacare.app.domain.LocalPdfExporter
@@ -199,14 +201,24 @@ fun AdminPortalScreen(
                     }
                 }
                 2 -> Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    val plan = remember(tick) { ModelRegistry.createPlan(context) }
+                    val stage = remember(tick) { db.getSetting("provision_stage", "not_started") }
                     Card(modifier = Modifier.fillMaxWidth()) {
                         Column(modifier = Modifier.padding(12.dp)) {
-                            Text("On-Device AI Model Manager", fontWeight = FontWeight.Bold)
+                            Text("JeevaCare AI Setup & Model Manager", fontWeight = FontWeight.Bold)
+                            Text("Target Model: ${plan.selectedModel.displayName} (${plan.selectedModel.parameterCountLabel}, ${plan.selectedModel.license})", style = MaterialTheme.typography.bodySmall)
+                            Text("Device Check: ${plan.reason}", style = MaterialTheme.typography.bodySmall)
+                            Text("Provisioning Stage: $stage", style = MaterialTheme.typography.labelSmall)
+                            Spacer(Modifier.height(6.dp))
                             Text(modelInfo.statusMessage, style = MaterialTheme.typography.bodySmall)
                             modelInfo.sha256?.let { Text("SHA-256: ${it.take(16)}...", style = MaterialTheme.typography.labelSmall) }
                             Spacer(Modifier.height(8.dp))
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                 Button(onClick = {
+                                    ModelProvisioningWorker.enqueue(context, allowMobileData = true)
+                                    tick++
+                                }) { Text("Auto-Setup") }
+                                OutlinedButton(onClick = {
                                     LocalModelManager.setAiEnabled(context, db, !modelInfo.aiEnabled)
                                     tick++
                                 }) { Text(if (modelInfo.aiEnabled) "Disable AI" else "Enable AI") }
