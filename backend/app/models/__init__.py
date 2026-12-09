@@ -1,0 +1,33 @@
+from app.models.entities import (
+    AIConversation,
+    AuditLog,
+    ClinicianNote,
+    ConsentShare,
+    Document,
+    HealthRecord,
+    LabMeasurement,
+    PatientProfile,
+    RecordRevision,
+    Reminder,
+    ReminderLog,
+    SystemSetting,
+    User,
+    UserSession,
+)
+
+__all__ = [
+    "User",
+    "UserSession",
+    "PatientProfile",
+    "Document",
+    "HealthRecord",
+    "RecordRevision",
+    "LabMeasurement",
+    "Reminder",
+    "ReminderLog",
+    "ConsentShare",
+    "ClinicianNote",
+    "AIConversation",
+    "AuditLog",
+    "SystemSetting",
+]
