@@ -8,6 +8,7 @@ from pptx.util import Inches, Pt
 
 TEMPLATE_PATH = Path("/home/sankar/health/presentation/template.pptx")
 IBM_LOGO_PATH = Path("/home/sankar/health/presentation/ibm_logo.png")
+SANKAR_CERT_PATH = Path("/home/sankar/health/presentation/certs/cert_sankar.png")
 MEERA_CERT_PATH = Path("/home/sankar/health/presentation/certs/cert_meera.png")
 OUT_PPTX = Path("/home/sankar/health/JeevaCare_Innovision_AP_2026.pptx")
 
@@ -207,9 +208,7 @@ def build_deck():
     table = s2.shapes[2].table
     members = [
         ["K K S B Sankar (Lead)", "CSE 3rd Year", "shankar.kuchibhotla@gmail.com", "7993994471", "Srinivasa Institute of Engineering and Technology"],
-        ["S Meera Yashmin", "CSE 3rd Year", "[Email Pending]", "8919085224", "Srinivasa Institute of Engineering and Technology"],
-        ["", "", "", "", ""],
-        ["", "", "", "", ""],
+        ["S Meera Yashmin", "CSE 3rd Year", "246n1a05m8@sriniet.edu.in", "8919085224", "Srinivasa Institute of Engineering and Technology"],
     ]
     for r_idx, row_vals in enumerate(members, start=1):
         for c_idx, val in enumerate(row_vals):
@@ -221,10 +220,14 @@ def build_deck():
             r.text = val
             r.font.name = FONT_FAMILY
             r.font.size = Pt(13.5)
-            r.font.color.rgb = SLATE_900 if val and not val.startswith("[") else SLATE_500
+            r.font.color.rgb = SLATE_900
+
+    # Remove the 2 redundant empty rows for a clean 2-member table
+    for r_idx in (4, 3):
+        table._tbl.remove(table.rows[r_idx]._tr)
 
     # ------------------------------------------------------------------
-    # SLIDE 3 — GLE CERTIFICATES (2-Member Team: S Meera Yashmin uploaded, K K S B Sankar pending)
+    # SLIDE 3 — GLE CERTIFICATES (2-Member Team: Both SkillsBuild Certificates)
     # ------------------------------------------------------------------
     s3 = slides[2]
     # Remove unused 3rd and 4th template boxes for a clean 2-member layout
@@ -239,11 +242,12 @@ def build_deck():
 
     add_text(s3, 10.10, 0.90, 9.20, 0.44, "2-Member Team (biosynapse) — IBM SkillsBuild / GLE Certificates", size=14, color=SLATE_500, align=PP_ALIGN.RIGHT)
 
-    # Frame 1: K K S B Sankar (Pending)
-    add_text(s3, 1.30, 2.50, 8.00, 0.50, "Member 1: K K S B Sankar (Lead)", size=18, bold=True, color=PURPLE_DARK, align=PP_ALIGN.CENTER)
-    add_box(s3, 1.80, 4.10, 7.00, 1.80, fill=TEAL_SOFT, border=TEAL_DARK, border_pt=1.0)
-    add_text(s3, 1.95, 4.35, 6.70, 0.55, "IBM SkillsBuild / GLE Certificate", size=17, bold=True, color=TEAL_DARK, align=PP_ALIGN.CENTER)
-    add_text(s3, 1.95, 4.95, 6.70, 0.60, "[Certificate Pending — Upload K K S B Sankar Certificate]", size=14, color=SLATE_700, align=PP_ALIGN.CENTER)
+    # Frame 1: K K S B Sankar (Actual uploaded certificate)
+    add_text(s3, 1.30, 2.50, 8.00, 0.50, "Member 1: K K S B Sankar (Lead — IBM SkillsBuild)", size=18, bold=True, color=PURPLE_DARK, align=PP_ALIGN.CENTER)
+    if SANKAR_CERT_PATH.exists():
+        # Image is 1530x455 (ratio ~3.36). Width 7.90 -> Height ~2.35
+        s3.shapes.add_picture(str(SANKAR_CERT_PATH), Inches(1.35), Inches(3.85), width=Inches(7.90))
+    add_text(s3, 1.30, 7.15, 8.00, 0.65, "Course: Future Forward: AI for Innovation (PLAN-FA448E08E2A9) — 09 Dec 2026", size=13, color=SLATE_700, align=PP_ALIGN.CENTER)
 
     # Frame 2: S Meera Yashmin (Actual uploaded certificate)
     add_text(s3, 10.70, 2.50, 8.00, 0.50, "Member 2: S Meera Yashmin (IBM SkillsBuild)", size=18, bold=True, color=PURPLE_DARK, align=PP_ALIGN.CENTER)
@@ -568,7 +572,7 @@ def build_deck():
         18.50,
         1.95,
         [
-            ("IBM SkillsBuild (GLE)", "Completed 'Use Generative AI for Software Development' (ALM-COURSE_4058884, S Meera Yashmin — Slide 3; K K S B Sankar certificate pending)."),
+            ("IBM SkillsBuild (GLE)", "K K S B Sankar: 'Future Forward: AI for Innovation' (PLAN-FA448E08E2A9); S Meera Yashmin: 'Use Generative AI for Software Development' (ALM-COURSE_4058884) — both certificates on Slide 3."),
             ("IBM Bob", "Used for requirement analysis and requirement finalization."),
             ("IBM Granite (Evaluated)", "Evaluated Granite 3.1 Dense 2B (Apache 2.0) for local inference; qwen2.5:0.5b selected for fast local laptop execution."),
         ],
