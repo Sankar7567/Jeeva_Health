@@ -19,8 +19,8 @@
 - **PDF Text Extraction**: `pdftotext` (Poppler, system binary) — zero LLM parameters, deterministic, instant.
 - **Image/Scanned PDF OCR**: `tesseract` (if installed) or manual review fallback. Note: On the inspected workstation, `tesseract` is not installed, so uploaded images/scanned PDFs are preserved safely and flagged `ocr_engine_not_installed_manual_review_required` for human entry rather than faking OCR output.
 
-## 4. Offline Environment Observation
-During build verification, the workstation had no internet connectivity, so `qwen2.5:0.5b` could not be pulled from the Ollama registry. JeevaCare's `AIProvider` (`app/ai/provider.py`) detects this cleanly via `/api/tags`, reports `ai_available: false` with the exact reason, and falls back to deterministic record-grounded retrieval and safety guardrails. Once online (or on a machine with `ollama pull qwen2.5:0.5b`), AI explanations activate automatically.
+## 4. Local Ollama Verification
+`qwen2.5:0.5b` (`397 MB`, 494M parameters) is pulled in local Ollama (`http://127.0.0.1:11434`) and verified end-to-end with JeevaCare's `AIProvider` (`app/ai/provider.py`) for both `general_education` and `record_qa` modes. When Ollama is stopped or `AI_ENABLED=false`, `AIProvider` reports `ai_available: false` and falls back to deterministic record-grounded retrieval and safety guardrails.
 
 ## 5. Voice Interaction (Future Extension)
 Reliable offline Telugu ASR/TTS within a 2B total stack budget without internet is not included in this prototype; a clean, accessible text-first UI in English and Telugu Unicode is provided instead.

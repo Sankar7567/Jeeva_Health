@@ -13,7 +13,7 @@ class Settings(BaseSettings):
     ai_enabled: bool = True
     ollama_base_url: str = "http://127.0.0.1:11434"
     ollama_model: str = "qwen2.5:0.5b"
-    ai_timeout_seconds: int = 25
+    ai_timeout_seconds: int = 60
 
     cors_origins: list[str] = [
         "http://localhost:5173",

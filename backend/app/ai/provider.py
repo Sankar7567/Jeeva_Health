@@ -1,7 +1,10 @@
+import logging
 import sqlite3
 import httpx
 
 from app.config import settings
+
+logger = logging.getLogger("jeevacare.ai")
 
 
 def is_ai_enabled(conn: sqlite3.Connection | None = None) -> bool:
@@ -88,12 +91,16 @@ def generate_completion(
         },
     }
     try:
-        with httpx.Client(timeout=req_timeout) as client:
+        timeout_cfg = httpx.Timeout(connect=3.0, read=float(req_timeout), write=10.0, pool=5.0)
+        with httpx.Client(timeout=timeout_cfg) as client:
             resp = client.post(f"{settings.ollama_base_url}/api/generate", json=payload)
             if resp.status_code == 200:
                 text = (resp.json().get("response") or "").strip()
                 if text:
                     return text, model_name
-    except Exception:
+            else:
+                logger.warning("Ollama /api/generate returned HTTP %s: %s", resp.status_code, resp.text[:200])
+    except Exception as exc:
+        logger.warning("Ollama /api/generate failed (%s): %s", type(exc).__name__, exc)
         return None, None
     return None, None
