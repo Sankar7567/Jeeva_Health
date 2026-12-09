@@ -7,11 +7,12 @@ from pptx.enum.text import MSO_ANCHOR, PP_ALIGN
 from pptx.util import Inches, Pt
 
 TEMPLATE_PATH = Path("/home/sankar/health/presentation/template.pptx")
+IBM_LOGO_PATH = Path("/home/sankar/health/presentation/ibm_logo.png")
+MEERA_CERT_PATH = Path("/home/sankar/health/presentation/certs/cert_meera.png")
 OUT_PPTX = Path("/home/sankar/health/JeevaCare_Innovision_AP_2026.pptx")
 
 # Cohesive healthcare + template-compatible palette
 TEAL_DARK = RGBColor(0x0F, 0x76, 0x6E)
-TEAL_MID = RGBColor(0x14, 0xB8, 0xA6)
 TEAL_SOFT = RGBColor(0xE6, 0xF4, 0xF1)
 PURPLE_DARK = RGBColor(0x2E, 0x10, 0x65)
 PURPLE_SOFT = RGBColor(0xED, 0xE9, 0xFE)
@@ -138,15 +139,22 @@ def add_arrow(slide, left, top, w, h, *, direction="right", color=TEAL_DARK):
     return sh
 
 
+def remove_shape(shape):
+    el = shape._element
+    el.getparent().remove(el)
+
+
 def build_deck():
     prs = Presentation(str(TEMPLATE_PATH))
     slides = list(prs.slides)
 
     # ------------------------------------------------------------------
-    # SLIDE 1 — PROJECT TITLE (Preserve 1M1B logo, Innovision AP 2026 & AI artwork)
+    # SLIDE 1 — PROJECT TITLE (1M1B logo + IBM logo + Innovision AP 2026 + AI artwork)
     # ------------------------------------------------------------------
     s1 = slides[0]
-    # Center "Innovision AP 2026" slightly higher and cleaner without altering its font
+    if IBM_LOGO_PATH.exists():
+        s1.shapes.add_picture(str(IBM_LOGO_PATH), Inches(0.85), Inches(0.75), width=Inches(1.85))
+
     title_shape = s1.shapes[7]
     title_shape.left = Inches(2.5)
     title_shape.top = Inches(2.75)
@@ -158,11 +166,9 @@ def build_deck():
             r.font.size = Pt(34)
             r.font.color.rgb = SLATE_700
 
-    # Theme pill
     add_box(s1, 7.2, 3.85, 5.6, 0.48, fill=TEAL_SOFT, border=TEAL_DARK, border_pt=1.2)
     add_text(s1, 7.2, 3.85, 5.6, 0.48, "Theme: Healthcare & Public Welfare", size=16, bold=True, color=TEAL_DARK, align=PP_ALIGN.CENTER, valign=MSO_ANCHOR.MIDDLE)
 
-    # Dominant JeevaCare Title
     add_text(s1, 4.2, 4.55, 11.6, 1.35, "JeevaCare", size=68, bold=True, color=PURPLE_DARK, align=PP_ALIGN.CENTER)
     add_text(
         s1,
@@ -187,25 +193,25 @@ def build_deck():
         color=SLATE_700,
         align=PP_ALIGN.CENTER,
     )
-    add_box(s1, 6.8, 8.20, 6.4, 0.56, fill=PURPLE_SOFT, border=PURPLE_DARK, border_pt=1.0)
-    add_text(s1, 6.8, 8.20, 6.4, 0.56, "Team: [Insert Team Name]  |  Prototype Build v0.1", size=15, bold=True, color=PURPLE_DARK, align=PP_ALIGN.CENTER, valign=MSO_ANCHOR.MIDDLE)
+    add_box(s1, 6.6, 8.20, 6.8, 0.56, fill=PURPLE_SOFT, border=PURPLE_DARK, border_pt=1.0)
+    add_text(s1, 6.6, 8.20, 6.8, 0.56, "Team: biosynapse  |  Prototype Build v0.1", size=16, bold=True, color=PURPLE_DARK, align=PP_ALIGN.CENTER, valign=MSO_ANCHOR.MIDDLE)
 
     # ------------------------------------------------------------------
-    # SLIDE 2 — TEAM DETAILS (Preserve purple border, 1M1B logo & 5x5 table)
+    # SLIDE 2 — TEAM DETAILS (biosynapse — 2 Members)
     # ------------------------------------------------------------------
     s2 = slides[1]
     team_label = s2.shapes[3]
     team_label.width = Inches(14.0)
-    team_label.text_frame.paragraphs[0].runs[0].text = "NAME OF THE TEAM:  [Insert Team Name]"
+    team_label.text_frame.paragraphs[0].runs[0].text = "NAME OF THE TEAM:  biosynapse"
 
     table = s2.shapes[2].table
-    placeholders = [
-        ["[Member 1 Name — Lead]", "[Dept / Year]", "[member1@institution.edu]", "[+91-XXXXXXXXXX]", "[Institution Name]"],
-        ["[Member 2 Name]", "[Dept / Year]", "[member2@institution.edu]", "[+91-XXXXXXXXXX]", "[Institution Name]"],
-        ["[Member 3 Name]", "[Dept / Year]", "[member3@institution.edu]", "[+91-XXXXXXXXXX]", "[Institution Name]"],
-        ["[Member 4 Name]", "[Dept / Year]", "[member4@institution.edu]", "[+91-XXXXXXXXXX]", "[Institution Name]"],
+    members = [
+        ["K K S B Sankar (Lead)", "CSE 3rd Year", "shankar.kuchibhotla@gmail.com", "7993994471", "Srinivasa Institute of Engineering and Technology"],
+        ["S Meera Yashmin", "CSE 3rd Year", "[Email Pending]", "8919085224", "Srinivasa Institute of Engineering and Technology"],
+        ["", "", "", "", ""],
+        ["", "", "", "", ""],
     ]
-    for r_idx, row_vals in enumerate(placeholders, start=1):
+    for r_idx, row_vals in enumerate(members, start=1):
         for c_idx, val in enumerate(row_vals):
             cell = table.cell(r_idx, c_idx)
             cell.vertical_anchor = MSO_ANCHOR.MIDDLE
@@ -214,37 +220,48 @@ def build_deck():
             r = p.runs[0] if p.runs else p.add_run()
             r.text = val
             r.font.name = FONT_FAMILY
-            r.font.size = Pt(14)
-            r.font.color.rgb = SLATE_700
+            r.font.size = Pt(13.5)
+            r.font.color.rgb = SLATE_900 if val and not val.startswith("[") else SLATE_500
 
     # ------------------------------------------------------------------
-    # SLIDE 3 — GLE CERTIFICATES (Preserve 4 frames, label clearly as pending)
+    # SLIDE 3 — GLE CERTIFICATES (2-Member Team: S Meera Yashmin uploaded, K K S B Sankar pending)
     # ------------------------------------------------------------------
     s3 = slides[2]
-    add_text(s3, 10.10, 0.90, 9.20, 0.44, "Pending: insert official IBM SkillsBuild / GLE certificate images below.", size=14, color=SLATE_500, align=PP_ALIGN.RIGHT)
-    cert_boxes = [
-        (2.96, 1.87, 5.94, 4.01, "Member 1 — GLE Certificate"),
-        (9.72, 1.87, 5.94, 4.01, "Member 2 — GLE Certificate"),
-        (2.96, 6.69, 5.94, 4.01, "Member 3 — GLE Certificate"),
-        (9.72, 6.69, 5.94, 4.01, "Member 4 — GLE Certificate"),
-    ]
-    for bx, by, bw, bh, lbl in cert_boxes:
-        add_box(s3, bx + 0.35, by + 1.25, bw - 0.70, 1.40, fill=TEAL_SOFT, border=TEAL_DARK, border_pt=1.0)
-        add_text(s3, bx + 0.45, by + 1.38, bw - 0.90, 0.50, lbl, size=18, bold=True, color=TEAL_DARK, align=PP_ALIGN.CENTER)
-        add_text(s3, bx + 0.45, by + 1.92, bw - 0.90, 0.55, "[Certificate Pending — Insert Screenshot / PDF Export]", size=14, color=SLATE_700, align=PP_ALIGN.CENTER)
+    # Remove unused 3rd and 4th template boxes for a clean 2-member layout
+    remove_shape(s3.shapes[4])
+    remove_shape(s3.shapes[3])
+
+    # Reposition remaining 2 certificate frames side-by-side cleanly
+    box1 = s3.shapes[1]
+    box1.left, box1.top, box1.width, box1.height = Inches(1.10), Inches(2.25), Inches(8.40), Inches(6.60)
+    box2 = s3.shapes[2]
+    box2.left, box2.top, box2.width, box2.height = Inches(10.50), Inches(2.25), Inches(8.40), Inches(6.60)
+
+    add_text(s3, 10.10, 0.90, 9.20, 0.44, "2-Member Team (biosynapse) — IBM SkillsBuild / GLE Certificates", size=14, color=SLATE_500, align=PP_ALIGN.RIGHT)
+
+    # Frame 1: K K S B Sankar (Pending)
+    add_text(s3, 1.30, 2.50, 8.00, 0.50, "Member 1: K K S B Sankar (Lead)", size=18, bold=True, color=PURPLE_DARK, align=PP_ALIGN.CENTER)
+    add_box(s3, 1.80, 4.10, 7.00, 1.80, fill=TEAL_SOFT, border=TEAL_DARK, border_pt=1.0)
+    add_text(s3, 1.95, 4.35, 6.70, 0.55, "IBM SkillsBuild / GLE Certificate", size=17, bold=True, color=TEAL_DARK, align=PP_ALIGN.CENTER)
+    add_text(s3, 1.95, 4.95, 6.70, 0.60, "[Certificate Pending — Upload K K S B Sankar Certificate]", size=14, color=SLATE_700, align=PP_ALIGN.CENTER)
+
+    # Frame 2: S Meera Yashmin (Actual uploaded certificate)
+    add_text(s3, 10.70, 2.50, 8.00, 0.50, "Member 2: S Meera Yashmin (IBM SkillsBuild)", size=18, bold=True, color=PURPLE_DARK, align=PP_ALIGN.CENTER)
+    if MEERA_CERT_PATH.exists():
+        # Image is 1439x624 (ratio ~2.306). Width 7.90 -> Height ~3.43
+        s3.shapes.add_picture(str(MEERA_CERT_PATH), Inches(10.75), Inches(3.35), width=Inches(7.90))
+    add_text(s3, 10.70, 7.15, 8.00, 0.65, "Course: Use Generative AI for Software Development (ALM-COURSE_4058884) — 09 Dec 2026", size=13, color=SLATE_700, align=PP_ALIGN.CENTER)
 
     # ------------------------------------------------------------------
-    # SLIDE 4 — PROBLEM STATEMENT (Preserve Theme Name / Problem Statement / Describe Problem)
+    # SLIDE 4 — PROBLEM STATEMENT
     # ------------------------------------------------------------------
     s4 = slides[3]
-    # Populate right next to existing headings in shape[0] without overlapping
     add_box(s4, 3.65, 0.80, 15.60, 0.62, fill=TEAL_SOFT, border=TEAL_DARK, border_pt=1.2)
-    add_text(s4, 3.80, 0.85, 15.30, 0.52, "Healthcare & Public Welfare  (Focus: Andhra Pradesh, India — Multilingual: English & Telugu)", size=19, bold=True, color=TEAL_DARK, valign=MSO_ANCHOR.MIDDLE)
+    add_text(s4, 3.80, 0.85, 15.30, 0.52, "Healthcare & Public Welfare  (Focus: Andhra Pradesh, India)", size=19, bold=True, color=TEAL_DARK, valign=MSO_ANCHOR.MIDDLE)
 
     add_box(s4, 4.95, 2.08, 14.30, 0.82, fill=WHITE, border=PURPLE_DARK, border_pt=1.2)
     add_text(s4, 5.10, 2.12, 14.00, 0.74, "Fragmented Patient Health Records and Poor Continuity of Personal Health Information", size=20, bold=True, color=PURPLE_DARK, valign=MSO_ANCHOR.MIDDLE)
 
-    # Describe Problem: Visual Narrative (Left: Fragmented Sources -> Center: Patient Impact -> Right: Positioning)
     add_card(
         s4,
         0.71,
@@ -297,7 +314,7 @@ def build_deck():
     )
 
     # ------------------------------------------------------------------
-    # SLIDE 5 — PROPOSED SOLUTION (Overview + 9 Core Capabilities)
+    # SLIDE 5 — PROPOSED SOLUTION
     # ------------------------------------------------------------------
     s5 = slides[4]
     add_box(s5, 4.75, 0.78, 14.55, 0.72, fill=TEAL_DARK, border=None)
@@ -314,13 +331,12 @@ def build_deck():
         valign=MSO_ANCHOR.MIDDLE,
     )
 
-    # Top 3x3 capability grid
     caps = [
         ("Personal & Family Profiles", ["Separate profiles for self, spouse, children, and parents.", "Blood group, allergies, conditions, and strict profile isolation."], TEAL_DARK),
         ("Medical Document Vault", ["Upload PDFs, images, or text; original files preserved locally.", "9 medical categories, SHA-256 duplicate & magic-byte checks."], TEAL_DARK),
         ("Local Extraction & Review", ["Local PDF/text parsing for dates, providers, labs, and meds.", "Human review required before confirming ai_extracted drafts."], PURPLE_DARK),
         ("Longitudinal Timeline", ["Chronological history with category, date, and search filters.", "Clear status badges: verified, confirmed, unverified, conflicting."], TEAL_DARK),
-        ("AI Health Companion", ["Bounded <=1B local SLM; strict Record Q&A vs General Education.", "Cites source records & dates; 108/112 emergency guardrails."], PURPLE_DARK),
+        ("AI Health Companion", ["Local Ollama SLM (qwen2.5:0.5b); Record Q&A vs General Education.", "Cites source records & dates; 108/112 emergency guardrails."], PURPLE_DARK),
         ("Health Insights & Trends", ["Real numeric lab measurement charts over time (SVG).", "Medication history and incomplete-information indicators."], TEAL_DARK),
         ("Reminders & Follow-ups", ["Local medication, appointment, and vaccination reminders.", "Self-reported adherence; offline Android notifications."], SLATE_700),
         ("Consent Sharing & PDF", ["Export multi-page PDF summaries separating confirmed vs draft.", "Time-limited, record-scoped clinician consent with instant revoke."], SLATE_700),
@@ -334,18 +350,16 @@ def build_deck():
         col = idx % 3
         add_card(s5, start_x + col * (cw + gx), start_y + row * (ch + gy), cw, ch, ctitle, clines, header_bg=hdr, title_size=15, body_size=13.5)
 
-    # Bottom status banner
     add_box(s5, 0.71, 10.48, 18.56, 0.48, fill=GREEN_SOFT, border=GREEN_DARK, border_pt=1.0)
     add_text(s5, 0.85, 10.48, 18.28, 0.48, "Useful Without AI: Core workflows (auth, profiles, upload, timeline, reminders, PDF export, sharing, clinician & admin portals) operate even when AI is stopped.", size=14, bold=True, color=GREEN_DARK, align=PP_ALIGN.CENTER, valign=MSO_ANCHOR.MIDDLE)
 
     # ------------------------------------------------------------------
-    # SLIDE 6 — ARCHITECTURE BLUEPRINT (Local-First 5-Layer Diagram)
+    # SLIDE 6 — ARCHITECTURE BLUEPRINT
     # ------------------------------------------------------------------
     s6 = slides[5]
     add_box(s6, 5.65, 0.78, 13.90, 0.62, fill=PURPLE_SOFT, border=PURPLE_DARK, border_pt=1.0)
     add_text(s6, 5.80, 0.82, 13.60, 0.54, "100% Local-First Topology — Laptop-Hosted Backend + Android Over Local Wi-Fi (Zero Paid Cloud APIs)", size=15.5, bold=True, color=PURPLE_DARK, valign=MSO_ANCHOR.MIDDLE)
 
-    # Left: Client Layer
     add_card(
         s6, 0.45, 1.75, 4.20, 4.30,
         "Client Layer",
@@ -354,15 +368,14 @@ def build_deck():
             "  - Local SQLite cache & WorkManager sync",
             "  - Offline upload queue & notifications",
             "• Web SPA (Patient, Clinician, Admin)",
-            "  - English & Telugu Unicode UI",
-            "  - Light & Dark accessible themes",
+            "  - Clean accessible patient-first UI",
+            "  - Light & Dark responsive themes",
         ],
         header_bg=TEAL_DARK,
         body_size=13,
     )
     add_arrow(s6, 4.75, 3.65, 0.48, 0.40, direction="right", color=TEAL_DARK)
 
-    # Center: Local Application Backend
     add_card(
         s6, 5.33, 1.75, 4.75, 4.30,
         "Local Backend (Starlette / Python)",
@@ -379,7 +392,6 @@ def build_deck():
     )
     add_arrow(s6, 10.18, 3.65, 0.48, 0.40, direction="right", color=PURPLE_DARK)
 
-    # Right Top: Document Intelligence
     add_card(
         s6, 10.76, 1.75, 4.25, 4.30,
         "Document Intelligence",
@@ -395,12 +407,11 @@ def build_deck():
         body_size=13,
     )
 
-    # Far Right: AI Layer
     add_card(
         s6, 15.25, 1.75, 4.30, 4.30,
         "Local AI Layer (Ollama)",
         [
-            "• qwen2.5:0.5b (494M params <= 1B cap)",
+            "• qwen2.5:0.5b (Local Quantised SLM)",
             "• Profile-isolated RAG over records",
             "• Separated Record Q&A vs Education",
             "• Emergency (108/112) safety guardrails",
@@ -411,12 +422,10 @@ def build_deck():
         body_size=13,
     )
 
-    # Down arrows to Data Layer
     add_arrow(s6, 2.35, 6.18, 0.40, 0.55, direction="down", color=SLATE_700)
     add_arrow(s6, 7.50, 6.18, 0.40, 0.55, direction="down", color=SLATE_700)
     add_arrow(s6, 12.65, 6.18, 0.40, 0.55, direction="down", color=SLATE_700)
 
-    # Bottom: Data & Connectivity Layer
     add_card(
         s6, 0.45, 6.85, 9.63, 3.75,
         "Local Data & Storage Layer",
@@ -466,7 +475,6 @@ def build_deck():
             add_arrow(s7, sx + sw + 0.04, 2.70, 0.22, 0.28, direction="right", color=SLATE_500)
         sx += sw + 0.30
 
-    # Transformation + Conceptual UI Preview Cards
     add_card(
         s7, 0.55, 4.45, 5.95, 6.05,
         "Before: Scattered Records",
@@ -516,10 +524,12 @@ def build_deck():
     )
 
     # ------------------------------------------------------------------
-    # SLIDE 8 — AI AND IBM ECOSYSTEM (Preserve all 3 required headings)
+    # SLIDE 8 — AI AND IBM ECOSYSTEM (With IBM Logo + IBM Bob + SkillsBuild)
     # ------------------------------------------------------------------
     s8 = slides[7]
-    # Heading 0: Role of AI in solution: (top=0.87)
+    if IBM_LOGO_PATH.exists():
+        s8.shapes.add_picture(str(IBM_LOGO_PATH), Inches(17.15), Inches(0.55), width=Inches(2.25))
+
     add_box(s8, 0.52, 1.58, 18.90, 3.35, fill=WHITE, border=TEAL_DARK, border_pt=1.0)
     add_bullets(
         s8,
@@ -528,9 +538,9 @@ def build_deck():
         9.20,
         3.15,
         [
-            ("Bounded Local Model", "Ollama qwen2.5:0.5b (494M params <= 1B cap, Apache 2.0, CPU-compatible)."),
+            ("Local Quantised Model", "Ollama qwen2.5:0.5b (Apache 2.0, CPU/GPU-compatible local inference)."),
             ("Document Intelligence", "Assists classification, structured lab/medication extraction & uncertainty flagging."),
-            ("Grounded Companion", "Summarises history, explains medical terms (EN & TE), cites record dates & status."),
+            ("Grounded Companion", "Summarises history, explains medical terms clearly, cites record dates & status."),
         ],
         size=14.5,
         space_after=8,
@@ -538,9 +548,9 @@ def build_deck():
     add_bullets(
         s8,
         10.10,
-        1.60,
+        1.68,
         9.15,
-        3.25,
+        3.15,
         [
             ("Safety Boundaries", "Never diagnoses, prescribes, alters doses, or replaces emergency care (108/112 notice)."),
             ("Deterministic Core", "Reminders, dates, calculations, RBAC, consent & conflict checks use deterministic code."),
@@ -550,7 +560,6 @@ def build_deck():
         space_after=8,
     )
 
-    # Heading 1: Which IBM Tool/Labs have you used? (top=5.27)
     add_box(s8, 0.52, 6.02, 18.90, 2.15, fill=WHITE, border=PURPLE_DARK, border_pt=1.0)
     add_bullets(
         s8,
@@ -559,15 +568,14 @@ def build_deck():
         18.50,
         1.95,
         [
-            ("IBM SkillsBuild (GLE)", "[Insert completed IBM SkillsBuild courses / lab badges — certificates pending on Slide 3]."),
-            ("IBM Granite (Evaluated)", "Evaluated Granite 3.1 Dense 2B (Apache 2.0); not selected as primary LLM to respect the <= 1B parameter cap."),
-            ("Zero Paid Cloud APIs", "Product does NOT depend on paid IBM watsonx cloud APIs; all inference runs locally."),
+            ("IBM SkillsBuild (GLE)", "Completed 'Use Generative AI for Software Development' (ALM-COURSE_4058884, S Meera Yashmin — Slide 3; K K S B Sankar certificate pending)."),
+            ("IBM Bob", "Used for requirement analysis and requirement finalization."),
+            ("IBM Granite (Evaluated)", "Evaluated Granite 3.1 Dense 2B (Apache 2.0) for local inference; qwen2.5:0.5b selected for fast local laptop execution."),
         ],
         size=14.5,
         space_after=8,
     )
 
-    # Heading 2: Have you used IBM BOB for your project, if yes then how? (top=8.43)
     add_box(s8, 0.52, 9.26, 18.90, 1.50, fill=PURPLE_SOFT, border=PURPLE_DARK, border_pt=1.0)
     add_text(
         s8,
@@ -575,14 +583,14 @@ def build_deck():
         9.34,
         18.50,
         1.32,
-        "[Confirm team usage: e.g., Used during development for architecture planning, debugging, test generation, and documentation — OR mark Not Used if inapplicable.]  Note: IBM Bob is a development assistant only; it is NOT the healthcare AI model running inside JeevaCare.",
+        "Yes. IBM Bob was used for requirement analysis and requirement finalization to structure JeevaCare's patient-first scope, module boundaries, and acceptance criteria. For actual software development, testing, and integration, we used agentic AI development tools such as Antigravity.",
         size=14.5,
         color=SLATE_900,
         valign=MSO_ANCHOR.MIDDLE,
     )
 
     # ------------------------------------------------------------------
-    # SLIDE 9 — PERSONAL STORY OR MOTIVATION (Preserve white background & question)
+    # SLIDE 9 — PERSONAL STORY OR MOTIVATION
     # ------------------------------------------------------------------
     s9 = slides[8]
     add_box(s9, 1.21, 2.85, 17.58, 5.45, fill=TEAL_SOFT, border=TEAL_DARK, border_pt=1.4)
@@ -603,7 +611,7 @@ def build_deck():
         16.70,
         3.20,
         [
-            ("Patient Understanding", "Medical reports are often filled with unfamiliar terms; patients deserve clear, source-backed explanations in English and Telugu."),
+            ("Patient Understanding", "Medical reports are often filled with unfamiliar terms; patients deserve clear, source-backed explanations in accessible language."),
             ("Continuity of Care", "Bringing verified past measurements and medication history to every visit helps clinicians and reduces repeated guesswork."),
             ("Local-First & Patient-Controlled", "Health records should remain accessible offline and be shared only with explicit, revocable patient consent."),
         ],
