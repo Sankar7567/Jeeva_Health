@@ -1,11 +1,13 @@
 import logging
 from contextlib import asynccontextmanager
+from pathlib import Path
 from starlette.applications import Starlette
 from starlette.exceptions import HTTPException
 from starlette.middleware.cors import CORSMiddleware
 from starlette.requests import Request
-from starlette.responses import JSONResponse
-from starlette.routing import Route
+from starlette.responses import FileResponse, JSONResponse, Response
+from starlette.routing import Mount, Route
+from starlette.staticfiles import StaticFiles
 
 from app.ai.provider import check_ai_status
 from app.config import settings
@@ -52,9 +54,17 @@ async def http_exception_handler(_request: Request, exc: HTTPException) -> JSONR
     return JSONResponse({"detail": exc.detail}, status_code=exc.status_code)
 
 
+async def favicon(_request: Request) -> Response:
+    svg_path = Path(__file__).resolve().parents[2] / "web" / "public" / "favicon.svg"
+    if svg_path.exists():
+        return FileResponse(svg_path, media_type="image/svg+xml")
+    return Response(status_code=204)
+
+
 routes = [
     Route("/api/v1/health", health_check, methods=["GET"]),
     Route("/api/v1/system/status", system_status, methods=["GET"]),
+    Route("/favicon.ico", favicon, methods=["GET"]),
     *auth_routes,
     *profile_routes,
     *document_routes,
@@ -65,6 +75,10 @@ routes = [
     *clinician_routes,
     *admin_routes,
 ]
+
+_web_public_dir = Path(__file__).resolve().parents[2] / "web" / "public"
+if _web_public_dir.exists():
+    routes.append(Mount("/", app=StaticFiles(directory=str(_web_public_dir), html=True), name="web"))
 
 app = Starlette(
     debug=False,

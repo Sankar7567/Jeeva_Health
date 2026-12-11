@@ -6,11 +6,15 @@ cd "$ROOT_DIR/backend"
 source .venv/bin/activate
 python3 scripts/seed_demo.py
 
-echo "Starting JeevaCare Backend on http://0.0.0.0:8000 ..."
+echo "============================================================"
+echo " JeevaCare Web App:  http://localhost:5173"
+echo "                 or  http://localhost:8000"
+echo " Backend API:        http://localhost:8000/api/v1/health"
+echo "============================================================"
+
 uvicorn app.main:app --host 0.0.0.0 --port 8000 &
 BACK_PID=$!
 
-echo "Starting JeevaCare Web Frontend on http://0.0.0.0:5173 ..."
 cd "$ROOT_DIR/web"
 node server.mjs &
 WEB_PID=$!
